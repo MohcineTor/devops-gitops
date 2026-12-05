@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-config
+  namespace: dev
+data:
+  DB_HOST: postgres
+  DB_NAME: shop
+  DB_USER: shop
+  APP_VERSION: "local"
