@@ -79,6 +79,7 @@ jobs:
       - name: Scan Docker Image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
+          version: v0.77.0
           image-ref: ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
           format: sarif
           output: trivy-results.sarif
@@ -86,6 +87,8 @@ jobs:
           ignore-unfixed: true
           vuln-type: os,library
           severity: CRITICAL
+          scan-type: image
+          limit-severities-for-sarif: true
 
       - name: Upload Trivy Results to Github Security
         if: always() && hashFiles('trivy-results.sarif') != ''
