@@ -108,9 +108,9 @@ jobs:
           IMAGE=${{ steps.image.outputs.name }}
           TAG=${{ steps.image.outputs.tag }}
 
-          docker tag $IMAGE:$TAG $IMAGE:latest
+          # docker tag $IMAGE:$TAG $IMAGE:latest
           docker push $IMAGE:$TAG
-          docker push $IMAGE:latest
+          # docker push $IMAGE:latest
 
   # Job 3: GitOps Deploy to Kubernetes
   deploy:
