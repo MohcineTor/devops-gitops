@@ -1,0 +1,19 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: project-dev
+  namespace: argocd
+spec:
+  description: Projet de développement Shop API
+
+  sourceRepos:
+    - https://github.com/MohcineTor/devops-gitops.git
+
+  destinations:
+    - namespace: dev
+      server: https://kubernetes.default.svc
+
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
