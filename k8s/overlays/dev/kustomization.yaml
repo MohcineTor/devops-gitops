@@ -5,5 +5,5 @@ resources:
   - ../../base
 images:
   - name: shop-api
-    newName: shop-api
-    newTag: local
+    newName: ghcr.io/mohcinetor/devops-gitops
+    newTag: d11c5127fbcffcf512c9f697ac5c5692d1ef8d47
