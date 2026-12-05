@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM python:3.13-slim-trixie
 
 # ENVIRONMENT
 ENV PYTHONUNBUFFERED=1 \
@@ -7,6 +7,11 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
+
+# SYSTEM DEPENDENCIES
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 
 # SYSTEM USER
 RUN groupadd --system --gid 10001 appuser && \
@@ -19,7 +24,9 @@ RUN groupadd --system --gid 10001 appuser && \
 
 # PYTHON DEPENDENCIES
 COPY app/requirements.txt .
-RUN pip install --no-cache-dir --no-compile -r requirements.txt
+
+RUN pip install --no-cache-dir --no-compile -r requirements.txt \
+    && python -m pip check
 
 # APPLICATION
 COPY  --chown=10001:10001 app/ .
