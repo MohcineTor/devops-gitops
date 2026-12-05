@@ -10,14 +10,17 @@ def test_home():
     assert response.status_code == 200
     assert response.json["application"] == "shop-api"
 
+
 def test_health():
     response = app.test_client().get("/healthz")
     assert response.status_code == 200
     assert response.json["status"] == "ok"
 
+
 def test_not_found():
     response = app.test_client().get("/unknown")
     assert response.status_code == 404
+
 
 # TODO: Uncomment the following tests when you have a PostgreSQL database available for testing.
 # def test_readiness_when_db_is_available(monkeypatch):
@@ -35,6 +38,7 @@ def test_not_found():
 
 #     assert response.status_code == 503
 #     assert response.json["status"] == "not-ready"
+
 
 def test_simulated_failure():
     response = app.test_client().get("/api/fail")
