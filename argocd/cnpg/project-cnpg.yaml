@@ -1,0 +1,39 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: project-cnpg
+  namespace: argocd
+spec:
+  description: Projet ArgoCD CloudNativePG
+
+  sourceRepos:
+    - https://cloudnative-pg.github.io/charts
+    - https://github.com/MohcineTor/devops-gitops.git
+
+  destinations:
+    - namespace: cnpg-system
+      server: https://kubernetes.default.svc
+    - namespace: dev
+      server: https://kubernetes.default.svc
+
+  clusterResourceWhitelist:
+    # CRD CloudNativePG
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+
+    # Permissions globales de l'opérateur
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+
+    # Webhooks globaux
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+
+    # Namespace créé par ArgoCD
+    - group: ""
+      kind: Namespace
