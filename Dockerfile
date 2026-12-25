@@ -29,7 +29,8 @@ RUN pip install --no-cache-dir --no-compile -r requirements.txt \
     && python -m pip check
 
 # APPLICATION
-COPY  --chown=10001:10001 app/ .
+COPY --chown=10001:10001 app/ .
+COPY --chown=10001:10001 migrations/ ./migrations/
 
 # SECURITY
 USER 10001

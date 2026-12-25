@@ -29,8 +29,17 @@ spec:
           envFrom:
             - configMapRef:
                 name: shop-config
-            - secretRef:
-                name: shop-secret
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: shop-db-app
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: shop-db-app
+                  key: password
           startupProbe:
             httpGet:
               path: /healthz
@@ -39,7 +48,7 @@ spec:
             periodSeconds: 2
           readinessProbe:
             httpGet:
-              path: /healthz
+              path: /readyz
               port: http
             periodSeconds: 5
           livenessProbe:
