@@ -1,15 +1,15 @@
 import os
 
 from flask import Flask, jsonify
-from decimal import Decimal
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import Numeric, String, text
 from sqlalchemy.engine import URL
-
+from sqlalchemy.exc import SQLAlchemyError
 
 db = SQLAlchemy()
 migrate = Migrate()
+
 
 class Product(db.Model):
     __tablename__ = "products"
@@ -17,6 +17,7 @@ class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(String(255), nullable=False, unique=True)
     price = db.Column(Numeric(10, 2), nullable=False)
+
 
 def create_app(test_config=None):
     app = Flask(__name__)
@@ -26,14 +27,14 @@ def create_app(test_config=None):
         username=os.getenv("DB_USER", "shop"),
         password=os.getenv("DB_PASSWORD", ""),
         host=os.getenv("DB_HOST", "localhost"),
-        port=os.getenv("DB_PORT", 5432),
+        port=os.getenv("DB_PORT", "5432"),
         database=os.getenv("DB_NAME", "shop"),
     )
 
     app.config.from_mapping(
         SQLALCHEMY_DATABASE_URI=database_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
-        APP_VERSION=os.getenv("APP_VERSION", "dev")
+        APP_VERSION=os.getenv("APP_VERSION", "dev"),
     )
 
     if test_config:
@@ -48,7 +49,7 @@ def create_app(test_config=None):
             application="shop-api",
             version=app.config.get("APP_VERSION"),
             message="Welcome to the e-commerce platform",
-    )
+        )
 
     @app.get("/healthz")
     def healthz():
@@ -59,37 +60,35 @@ def create_app(test_config=None):
         try:
             db.session.execute(text("SELECT 1;"))
             return jsonify(status="ready"), 200
-        except Exception:
+        except SQLAlchemyError:
             db.session.rollback()
             return jsonify(status="not-ready", dependency="postgres"), 503
-
 
     @app.get("/api/products")
     def products():
         try:
-            items = db.session.execute(
-                db.select(Product).order_by(Product.id)
-            ).scalars().all()
+            items = (
+                db.session.execute(db.select(Product).order_by(Product.id))
+                .scalars()
+                .all()
+            )
             return jsonify(
                 products=[
-                    {
-                        "id": item.id,
-                        "name": item.name,
-                        "price": float(item.price)
-                    } for item in items
+                    {"id": item.id, "name": item.name, "price": float(item.price)}
+                    for item in items
                 ],
                 version=app.config.get("APP_VERSION"),
             ), 200
-        except Exception:
+        except SQLAlchemyError:
             db.session.rollback()
             return jsonify(error="Unable to retrieve products"), 500
-
 
     @app.get("/api/fail")
     def fail():
         return jsonify(error="Simulated Product Failure"), 500
 
     return app
+
 
 app = create_app()
 
