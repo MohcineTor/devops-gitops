@@ -6,4 +6,4 @@ resources:
 images:
   - name: shop-api
     newName: ghcr.io/mohcinetor/devops-gitops
-    newTag: f48016333ad08caf090d4b8f6b42d3c16853d335
+    newTag: b43a14f3525f7a8f37a2214448fa5a0cf5ad34b9
