@@ -1,65 +1,97 @@
 import os
 
 from flask import Flask, jsonify
-
-app = Flask(__name__)
-
-VERSION = os.getenv("APP_VERSION", "dev")
-
-# TODO: Uncomment the following function and the readiness endpoint when you have a PostgreSQL database available for testing.
-# def db_ready():
-#     try:
-#         with psycopg.connect(
-#             host=os.getenv("DB_HOST", "localhost"),
-#             port=os.getenv("DB_PORT", 5432),
-#             user=os.getenv("DB_USER", "postgres"),
-#             password=os.getenv("DB_PASSWORD", "postgres"),
-#             dbname=os.getenv("DB_NAME", "postgres"),
-#         ) as conn:
-#             conn.execute("SELECT 1;")
-#             return True
-#     except Exception:
-#         return False
+from decimal import Decimal
+from flask_migrate import Migrate
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import Numeric, String, text
+from sqlalchemy.engine import URL
 
 
-@app.get("/")
-def index():
-    return jsonify(
-        application="shop-api",
-        version=VERSION,
-        message="Welcome to the e-commerce platform",
+db = SQLAlchemy()
+migrate = Migrate()
+
+class Product(db.Model):
+    __tablename__ = "products"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(String(255), nullable=False, unique=True)
+    price = db.Column(Numeric(10, 2), nullable=False)
+
+def create_app(test_config=None):
+    app = Flask(__name__)
+
+    database_url = URL.create(
+        drivername="postgresql+psycopg",
+        username=os.getenv("DB_USER", "shop"),
+        password=os.getenv("DB_PASSWORD", ""),
+        host=os.getenv("DB_HOST", "localhost"),
+        port=os.getenv("DB_PORT", 5432),
+        database=os.getenv("DB_NAME", "shop"),
     )
 
+    app.config.from_mapping(
+        SQLALCHEMY_DATABASE_URI=database_url,
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        APP_VERSION=os.getenv("APP_VERSION", "dev")
+    )
 
-@app.get("/healthz")
-def healthz():
-    return jsonify(status="ok"), 200
+    if test_config:
+        app.config.update(test_config)
+
+    db.init_app(app)
+    migrate.init_app(app, db)
+
+    @app.get("/")
+    def index():
+        return jsonify(
+            application="shop-api",
+            version=app.config.get("APP_VERSION"),
+            message="Welcome to the e-commerce platform",
+    )
+
+    @app.get("/healthz")
+    def healthz():
+        return jsonify(status="ok"), 200
+
+    @app.get("/readyz")
+    def readiness():
+        try:
+            db.session.execute(text("SELECT 1;"))
+            return jsonify(status="ready"), 200
+        except Exception:
+            db.session.rollback()
+            return jsonify(status="not-ready", dependency="postgres"), 503
 
 
-# TODO: Uncomment the following function and the readiness endpoint when you have a PostgreSQL database available for testing.
-# @app.get("/readyz")
-# def readiness():
-#     if not db_ready():
-#         return jsonify(status="not-ready", dependency="postgres"), 503
-#     return jsonify(status="ready"), 200
+    @app.get("/api/products")
+    def products():
+        try:
+            items = db.session.execute(
+                db.select(Product).order_by(Product.id)
+            ).scalars().all()
+            return jsonify(
+                products=[
+                    {
+                        "id": item.id,
+                        "name": item.name,
+                        "price": float(item.price)
+                    } for item in items
+                ],
+                version=app.config.get("APP_VERSION"),
+            ), 200
+        except Exception:
+            db.session.rollback()
+            return jsonify(error="Unable to retrieve products"), 500
 
 
-# @app.get("/api/products")
-# def products():
-#     if not db_ready():
-#         return jsonify(error="Database not ready"), 503
-#     return jsonify(
-#         products=[
-#             {"id": 1, "name": "Laptop", "price": 200},
-#             {"id": 2, "name": "Keyboard", "price": 20},
-#         ],
-#         version=VERSION,
-#     )
+    @app.get("/api/fail")
+    def fail():
+        return jsonify(error="Simulated Product Failure"), 500
 
+    return app
 
-@app.get("/api/fail")
-def fail():
-    return jsonify(error="Simulated Product Failure"), 500
+app = create_app()
 
 
 if __name__ == "__main__":
