@@ -4,7 +4,7 @@ metadata:
   name: shop-config
   namespace: dev
 data:
-  DB_HOST: postgres
+  DB_HOST: shop-db-rw
+  DB_PORT: "5432"
   DB_NAME: shop
-  DB_USER: shop
   APP_VERSION: "local"
